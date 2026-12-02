@@ -1,0 +1,30 @@
+{
+  "status": "interim",
+  "resolved_toward_verdict": 24,
+  "verdict_after": 300,
+  "last_run_utc": "2026-12-11T06:29:56Z",
+  "rule_version": 1,
+  "rule_sha256": "fixture",
+  "frozen_at": "2026-12-02",
+  "paper_trading_only": true,
+  "tracks": {
+    "primary": {
+      "0.00": {
+        "threshold": 0,
+        "n_picks": 132,
+        "n_open": 108,
+        "n_resolved": 24,
+        "n_void": 0,
+        "n_na": 0,
+        "mean_pnl": -0.07588516666666668,
+        "ci_lo": -0.27539266666666673,
+        "ci_hi": 0.10850266666666665,
+        "hit_rate": 0.5,
+        "roi": null,
+        "total_pnl": -1.8212440000000005,
+        "cumulative": []
+      }
+    }
+  },
+  "study_reference": {}
+}

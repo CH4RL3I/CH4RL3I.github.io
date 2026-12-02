@@ -1,6 +1,7 @@
 import { site, type Project } from '@/content/site';
 import { CASE_STUDIES } from '@/content/case-studies';
 import { FOOTNOTE_REPLAY_PATH } from '@/content/footnote-replay';
+import { HONEST_ODDS_PATH } from '@/content/honest-odds';
 import { GitHubIcon, LinkIcon } from './Icons';
 import { Reveal } from './Reveal';
 import { SectionLabel } from './SectionLabel';
@@ -28,7 +29,9 @@ function Row({ p }: { p: Project }) {
     ? { label: 'Read the case study', href: `/work/${story.slug}`, ariaLabel: `Read the ${p.name} case study` }
     : p.id === 'footnote'
       ? { label: 'Replay the evidence', href: FOOTNOTE_REPLAY_PATH, ariaLabel: 'Replay the Footnote evidence' }
-      : undefined;
+      : p.id === 'honest-odds'
+        ? { label: 'Follow the forward test', href: HONEST_ODDS_PATH, ariaLabel: 'Follow the honest-odds forward test' }
+        : undefined;
   const [externalPrimary, ...externalRest] = p.links;
   const primary = internalProject ?? externalPrimary;
   const rest = internalProject ? p.links : externalRest;

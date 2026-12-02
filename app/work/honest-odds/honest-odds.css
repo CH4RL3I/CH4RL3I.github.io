@@ -1,0 +1,60 @@
+/* /work/honest-odds only (docs/honest-odds-direction.md). Plain CSS so the ledger grid and chart marks stay in one place. */
+
+/* Column hairlines between the figures (Nika Stern), from 1024 px: dividers only, no outer frame, so the row never reads as cards. */
+@media (min-width: 1024px) {
+  .ho-columns > .ho-figure + .ho-figure { border-left: 1px solid var(--stroke); }
+  .ho-columns > .ho-figure:first-child { padding-left: 0; }
+}
+
+.ho-big { font-size: 44px; line-height: 1; letter-spacing: -0.05em; font-weight: 400; font-variant-numeric: tabular-nums; }
+.ho-unit { font-size: 0.45em; letter-spacing: -0.02em; margin-left: 0.15em; }
+@media (min-width: 640px) { .ho-big { font-size: 56px; } }
+
+.ho-bar-label { font-family: var(--font-mono); font-size: 10px; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ho-bar-track { background: var(--stroke-strong); }
+.ho-bar-band { background: var(--accent-a); opacity: 0.55; }
+.ho-bar-mean { background: var(--text); }
+.ho-bar-ref { background: var(--muted); }
+.ho-bar-zero { background: var(--body); }
+
+/* Chart marks: one accent for the live series, neutral for the backtest. */
+.ho-chart text { font-family: var(--font-mono); fill: var(--muted); letter-spacing: 0.04em; }
+.ho-chart .ho-strong { fill: var(--text); }
+.ho-chart .ho-empty { fill: var(--body); font-family: var(--font-body); font-size: 1.35em; letter-spacing: 0; }
+.ho-chart .ho-empty-sub { fill: var(--muted); font-family: var(--font-body); font-size: 1.2em; letter-spacing: 0; }
+/* Notes sit on gridlines; a stroke in the page colour keeps them legible. */
+.ho-chart .ho-halo { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
+.ho-grid { stroke: var(--stroke); stroke-width: 1; }
+.ho-zero { stroke: var(--stroke-strong); stroke-width: 1; }
+.ho-ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 4; }
+.ho-pointer { stroke: var(--stroke-strong); stroke-width: 1; }
+.ho-verdict { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.ho-band { fill: var(--accent-a); fill-opacity: 0.18; }
+.ho-line { fill: none; stroke: var(--accent-a); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ho-end { fill: var(--accent-a); stroke: var(--bg); stroke-width: 2; }
+
+/* Ledger (Anthropic Economic Index anatomy): hairlines, no boxes. Phone: index + question, then the numbers on one wrapped line. */
+.ho-ledger ol { list-style: none; margin: 0; padding: 0; }
+.ho-row {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: baseline;
+  border-bottom: 1px solid var(--stroke);
+  padding: 0.5rem 0;
+}
+.ho-idx { padding-top: 0.15rem; }
+.ho-nums { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; padding-bottom: 0.35rem; }
+.ho-head { display: none; }
+.ho-cell-pending { display: none; }
+@media (min-width: 1024px) {
+  .ho-row {
+    grid-template-columns: 2.75rem minmax(0, 1fr) 2.5rem 3.5rem 3.5rem 4rem 8.5rem 4.25rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 0;
+    align-items: center;
+  }
+  .ho-nums { display: contents; }
+  .ho-head { display: grid; border-bottom-color: var(--stroke-strong); }
+  .ho-cell-pending { display: inline; }
+}
