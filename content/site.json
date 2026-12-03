@@ -492,5 +492,20 @@
         "href": "https://github.com/CH4RL3I"
       }
     ]
+  },
+  "contact": {
+    "name": "Emilio Gappa",
+    "given": "Emilio",
+    "family": "Gappa",
+    "role": "Applied AI & finance",
+    "title": "Master's student, NOVA SBE",
+    "place": "Lisbon, Portugal",
+    "email": "emiliogappa@gmail.com",
+    "url": "https://gappa.me/ask?utm_source=qr",
+    "linkedin": "https://www.linkedin.com/in/emilio-gappa-44448223a/",
+    "github": "https://github.com/CH4RL3I",
+    "sources": [
+      "/Users/emiliogappa/Projects/design-referenzen/signature-avatar-2026-11-25/DIRECTION.md"
+    ]
   }
 }

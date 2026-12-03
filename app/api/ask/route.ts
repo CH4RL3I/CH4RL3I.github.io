@@ -2,6 +2,7 @@
 import index from '@/data/index.json';
 import { askBudgetConfig, createGenerationBudget } from '@/lib/ask/budget.mjs';
 import { createRateLimiter, handleAsk, LIMITS, readBodyCapped } from '@/lib/ask/core.mjs';
+import { signAnswer, speakConfig } from '@/lib/ask/speak.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,8 @@ export const maxDuration = 15;
 const limiter = createRateLimiter();
 const budget = askBudgetConfig(process.env);
 const reserveGeneration = budget && createGenerationBudget(budget);
+const speech = speakConfig(process.env);
+const sign = speech ? (answer: string) => signAnswer(speech.secret, answer) : undefined;
 
 async function run(request: Request): Promise<Response> {
   const h = request.headers;
@@ -41,6 +44,7 @@ async function run(request: Request): Promise<Response> {
       model: process.env.GEMINI_MODEL || undefined,
       limiter,
       reserveGeneration,
+      signAnswer: sign,
     },
   );
   return new Response(out.body === null ? null : JSON.stringify(out.body), { status: out.status, headers: out.headers });

@@ -24,7 +24,13 @@ function clean(d: unknown): AskAnswer | null {
     .slice(0, 6)
     .map((s) => ({ n: s.n, id: s.id.slice(0, 120), repo: s.repo.slice(0, 64), section: s.section.slice(0, 120), url: s.url }));
   if (o.answerable && !sources.length) return null;
-  return { answer: o.answer.slice(0, 1200), sources, answerable: o.answerable, model: isStr(o.model) ? o.model.slice(0, 48) : 'gemini' };
+  return {
+    answer: o.answer.slice(0, 1200),
+    sources,
+    answerable: o.answerable,
+    model: isStr(o.model) ? o.model.slice(0, 48) : 'gemini',
+    ...(isStr(o.signature) && o.signature.length <= 64 ? { signature: o.signature } : {}),
+  };
 }
 
 export async function askServer(question: string, answersEnabled = true): Promise<AskResult> {

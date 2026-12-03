@@ -53,8 +53,25 @@ export type TimelineEntry = {
   sources: string[];
 };
 
+/** The contact card behind the vCard download and its QR code (scripts/build-contact.mjs). */
+export type Contact = {
+  name: string;
+  given: string;
+  family: string;
+  role: string;
+  title: string;
+  place: string;
+  email: string;
+  /** Saved in the contact; carries utm_source=qr so a visit from it counts as a QR entry. */
+  url: string;
+  linkedin: string;
+  github: string;
+  sources: string[];
+};
+
 export type SiteContent = {
   meta: { title: string; description: string };
+  contact: Contact;
   hero: {
     eyebrow: string;
     roles: { article: 'A' | 'An'; word: string }[];

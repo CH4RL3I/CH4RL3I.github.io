@@ -10,7 +10,10 @@ const CASE_STUDIES = new Map([
 const PROJECTS = new Set(CASE_STUDIES.values());
 const OUTCOMES = new Set(['answer', 'fallback', 'search', 'no_match', 'off_topic', 'rate_limited', 'error']);
 const COMMANDS = new Set(['help', 'whoami', 'ls', 'open', 'cat', 'ask', 'contact', 'clear', 'sudo', 'exit']);
-const CONTACT_CHANNELS = new Set(['email', 'linkedin']);
+const CONTACT_CHANNELS = new Set(['email', 'linkedin', 'vcard']);
+const ASK_VIA = new Set(['section', 'terminal', 'ask-page']);
+// Where a visitor of /ask came from: utm_source=email-signature, utm_source=qr, or anything else.
+const ENTRIES = new Set(['signature', 'qr', 'direct']);
 
 let ph = null;
 const queue = [];
@@ -26,8 +29,10 @@ function eventProperties(event, props) {
     case 'contact_click':
       return CONTACT_CHANNELS.has(props?.channel) ? { channel: props.channel } : null;
     case 'ask_outcome':
-      return OUTCOMES.has(props?.outcome) && (props.via === 'section' || props.via === 'terminal')
-        ? { outcome: props.outcome, via: props.via } : null;
+      if (!OUTCOMES.has(props?.outcome) || !ASK_VIA.has(props?.via)) return null;
+      return ENTRIES.has(props.entry) ? { outcome: props.outcome, via: props.via, entry: props.entry } : { outcome: props.outcome, via: props.via };
+    case 'ask_page_open':
+      return ENTRIES.has(props?.entry) ? { entry: props.entry } : null;
     case 'command': return COMMANDS.has(props?.name) ? { name: props.name } : null;
     default: return null;
   }
