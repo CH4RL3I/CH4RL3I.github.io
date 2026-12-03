@@ -51,9 +51,9 @@ export default async function Insights({ searchParams }: { searchParams: Promise
   const store = logConfig(budget);
   if (!store) return <main className="mx-auto max-w-sm px-6 py-24 text-muted">The conversation store is not configured here.</main>;
 
-  let conversations: { id: string; turns: Turn[] }[];
+  let conversations: { id: string; turns: Turn[] }[] & { total?: number };
   try {
-    conversations = (await readConversations(store)) as { id: string; turns: Turn[] }[];
+    conversations = (await readConversations(store)) as { id: string; turns: Turn[] }[] & { total?: number };
   } catch {
     return <main className="mx-auto max-w-sm px-6 py-24 text-muted">The conversation store did not answer. Reload in a moment.</main>;
   }
@@ -77,8 +77,11 @@ export default async function Insights({ searchParams }: { searchParams: Promise
         </form>
       </div>
 
+      {(conversations.total ?? 0) > conversations.length && (
+        <p className="mt-6 text-sm text-muted">Counts below cover the newest {conversations.length} of {conversations.total} conversations.</p>
+      )}
       <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Conversations" value={stats.conversations} />
+        <Stat label="Conversations" value={conversations.total ?? stats.conversations} />
         <Stat label="Questions" value={stats.questions} />
         <Stat label="With a name" value={stats.named} />
         <Stat label="Answered" value={(stats.byOutcome as Record<string, number>).answer ?? 0} />

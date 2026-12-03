@@ -1,6 +1,6 @@
 // Emilio-only login for /insights: compares the posted token with INSIGHTS_TOKEN and sets a signed session cookie.
-import { createRateLimiter, originAllowed, readBodyCapped } from '@/lib/ask/core.mjs';
-import { createSession, insightsSecret, sessionCookie, tokenMatches } from '@/lib/insights.mjs';
+import { createRateLimiter, readBodyCapped } from '@/lib/ask/core.mjs';
+import { createSession, insightsSecret, sameOriginPost, sessionCookie, tokenMatches } from '@/lib/insights.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ const back = (query = '', cookie?: string) => {
 export async function POST(request: Request) {
   if (!secret) return new Response('Not found', { status: 404 });
   const h = request.headers;
-  if (!originAllowed(h.get('origin') ?? undefined, h.get('host') ?? undefined)) return new Response('Forbidden', { status: 403 });
+  if (!sameOriginPost(h.get('origin') ?? undefined, h.get('host') ?? undefined)) return new Response('Forbidden', { status: 403 });
   const ip = h.get('x-real-ip')?.trim() || h.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
   if (!limiter(ip).ok) return back('?e=wait');
   const read = await readBodyCapped(request.body, 1024);

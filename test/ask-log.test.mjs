@@ -41,10 +41,15 @@ test('a turn is appended with a 90-day expiry in one EVAL', async () => {
   const log = createTurnLog({ url: 'https://r.example/', token: 't', prefix: 'gappa-me:convo:production' }, async (url, init) => { sent = JSON.parse(init.body); return Response.json({ result: 1 }); });
   await log({ conversation: ID, entry: 'signature', name: 'Ana', question: 'What did you build?', answer: 'A platform [1].', status: 200, answerable: true }, 1_000_000_000_000);
   assert.equal(sent[0], 'EVAL');
-  assert.deepEqual(sent.slice(3, 5), [`gappa-me:convo:production:c:${ID}`, 'gappa-me:convo:production:index']);
-  assert.deepEqual(JSON.parse(sent[5]), { t: 1_000_000_000_000, q: 'What did you build?', a: 'A platform [1].', o: 'answer', e: 'signature', n: 'Ana' });
-  assert.equal(sent[6], String(90 * 86400));
-  assert.equal(sent.at(-1), ID);
+  assert.equal(sent[2], '3');
+  assert.deepEqual(sent.slice(3, 6), [`gappa-me:convo:production:c:${ID}`, 'gappa-me:convo:production:index', 'gappa-me:convo:production:new:2001-09-09']);
+  assert.deepEqual(JSON.parse(sent[6]), { t: 1_000_000_000_000, q: 'What did you build?', a: 'A platform [1].', o: 'answer', e: 'signature', n: 'Ana' });
+  assert.equal(sent[7], String(90 * 86400));
+  assert.deepEqual(sent.slice(-3), [ID, 'gappa-me:convo:production', '300']);
+  // Expiry is set only for the first turn, so a later turn never extends what the first one stored.
+  assert.match(sent[1], /if n == 1 then redis\.call\('EXPIRE', KEYS\[1\]/);
+  // Evicted conversations lose their record and summary.
+  assert.match(sent[1], /redis\.call\('DEL', ARGV\[8\] \.\. ':c:' \.\. id, ARGV\[8\] \.\. ':summary:' \.\. id\)/);
 });
 
 test('handleAsk attaches the turn only for /ask requests and never to the response body', async () => {
@@ -62,13 +67,14 @@ test('reading and summarising conversations', async () => {
   const calls = [];
   const request = async (url, init) => {
     calls.push([url, JSON.parse(init.body)]);
-    if (calls.length === 1) return Response.json([{ result: ['c1', 'c2'] }]);
+    if (calls.length === 1) return Response.json([{ result: ['c1', 'c2'] }, { result: 250 }]);
     return Response.json([
-      { result: [JSON.stringify({ t: 2, q: 'What is Footnote?', a: '', o: 'answer', e: 'signature', n: 'Ana' }), 'not json'] },
-      { result: [JSON.stringify({ t: 1, q: 'what is footnote', a: '', o: 'no_match', e: 'qr' })] },
+      { result: [JSON.stringify({ t: 99 * 86_400_000, q: 'What is Footnote?', a: '', o: 'answer', e: 'signature', n: 'Ana' }), 'not json', JSON.stringify({ t: 1, q: 'too old', o: 'answer', e: 'qr' })] },
+      { result: [JSON.stringify({ t: 98 * 86_400_000, q: 'what is footnote', a: '', o: 'no_match', e: 'qr' })] },
     ]);
   };
   const convos = await readConversations({ url: 'https://r.example/', token: 't', prefix: 'p' }, { now: 100 * 86_400_000 }, request);
+  assert.equal(convos.total, 250);
   assert.equal(calls[0][0], 'https://r.example/pipeline');
   assert.deepEqual(calls[0][1][0].slice(0, 2), ['ZRANGE', 'p:index']);
   assert.equal(convos.length, 2);
