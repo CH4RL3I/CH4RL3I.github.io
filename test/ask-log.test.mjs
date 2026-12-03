@@ -82,7 +82,9 @@ test('reading and summarising conversations', async () => {
     if (calls.length === 1) return Response.json([{ result: ['c1', 'c2'] }, { result: 250 }]);
     return Response.json([
       { result: [JSON.stringify({ t: 99 * 86_400_000, q: 'What is Footnote?', a: '', o: 'answer', e: 'signature', n: 'Ana' }), 'not json', JSON.stringify({ t: 1, q: 'too old', o: 'answer', e: 'qr' })] },
+      { result: JSON.stringify({ t: 99 * 86_400_000, email: 'ana@example.com' }) },
       { result: [JSON.stringify({ t: 98 * 86_400_000, q: 'what is footnote', a: '', o: 'no_match', e: 'qr' })] },
+      { result: null },
     ]);
   };
   const convos = await readConversations({ url: 'https://r.example/', token: 't', prefix: 'p' }, { now: 100 * 86_400_000 }, request);
@@ -91,6 +93,8 @@ test('reading and summarising conversations', async () => {
   assert.deepEqual(calls[0][1][0].slice(0, 2), ['ZRANGE', 'p:index']);
   assert.equal(convos.length, 2);
   assert.equal(convos[0].turns.length, 1);
+  assert.equal(convos[0].email, 'ana@example.com');
+  assert.equal(convos[1].email, undefined);
   const s = summarise(convos);
   assert.deepEqual(s.byEntry, { signature: 1, qr: 1, direct: 0 });
   assert.equal(s.named, 1);

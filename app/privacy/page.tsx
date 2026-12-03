@@ -48,6 +48,11 @@ export default function Privacy() {
         cloned voice; the site does not store the audio.
       </p>
       <p className="mt-4">
+        If you leave your email address so Emilio can follow up, it is stored with that conversation under the same rules (US East, deleted
+        with the conversation after at most 90 days), and Emilio receives one notification email about it, sent through Resend. The address is
+        used only to reply to you.
+      </p>
+      <p className="mt-4">
         To have a record deleted earlier, write to Emilio with the time of your visit.
       </p>
 
