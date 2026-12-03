@@ -44,6 +44,7 @@ test('a stored address sends one mail to Emilio with the visitor as reply-to', a
   assert.match(mail.body.text, /What is Footnote\?/);
   assert.match(mail.body.text, /https\[:\]\/\/evil\.example/);
   assert.ok(!mail.body.text.includes('https://evil'));
+  assert.equal(mail.headers['Idempotency-Key'], `gappa-me-followup-${ID}`);
   assert.match(mail.body.subject, /Ana/);
   assert.equal(mail.headers.Authorization, 'Bearer re_key');
   assert.ok(!JSON.stringify(out).includes('re_key'));
@@ -100,4 +101,5 @@ test('mail text lists the questions and where the visitor came from', () => {
   assert.match(t, /^An anonymous visitor/);
   assert.match(t, /the QR code/);
   assert.match(t, /1\. One\?\n2\. Two\?/);
+  assert.match(mailText({ email: 'a@example.com', entry: 'direct', questions: ['see www.evil.example'] }), /www\[\.\]evil/);
 });

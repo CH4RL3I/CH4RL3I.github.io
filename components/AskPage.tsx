@@ -314,7 +314,7 @@ function Chat({ answersEnabled, speechEnabled, followupEnabled, entry, pending, 
       </div>
 
       {persona && (
-        <footer className="border-t border-stroke px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 md:px-6">
+        <footer className="border-t border-stroke pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-3 md:px-6">
           <AskBar id="chat-input" value={q} onChange={setQ} onSubmit={() => send(q, persona)} placeholder={turns.length ? 'Ask a follow-up' : copy.askPlaceholder} disabled={busy} autoFocus />
           <p className="mt-2 text-center text-[11px] text-muted">{copy.note} <a href="/privacy.html" className="underline underline-offset-4 hover:text-text">Privacy</a></p>
         </footer>
@@ -381,7 +381,12 @@ export function AskPage({ answersEnabled, speechEnabled, followupEnabled }: { an
   function close() {
     setOpen(false);
     setPending(null);
-    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const el = opener.current;
+      // The opener may be gone or disabled now (the send button empties with the bar): fall back to the ask bar.
+      const target = el && el.isConnected && !el.matches(':disabled') ? el : document.getElementById(desktop ? 'desk-input' : 'hero-input');
+      target?.focus({ preventScroll: true });
+    });
   }
   function start(question?: string) {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -424,9 +429,12 @@ export function AskPage({ answersEnabled, speechEnabled, followupEnabled }: { an
             </div>
             <div className="mt-3"><Links compact onQr={() => qr.current?.showModal()} /></div>
           </div>
-          <p className="mt-2 flex justify-between px-1 text-xs text-muted">
+          <p className="mt-2 flex items-center justify-between px-1 text-xs text-muted">
             <a href="/" className="inline-flex min-h-11 items-center hover:text-text">Portfolio and CV ↗</a>
-            <a href="/privacy.html" className="inline-flex min-h-11 items-center hover:text-text">Privacy</a>
+            <span className="flex gap-3">
+              <a href="/privacy.html" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-text">Privacy</a>
+              <a href="/terms" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-text">Terms</a>
+            </span>
           </p>
         </div>
       </div>
@@ -454,7 +462,7 @@ export function AskPage({ answersEnabled, speechEnabled, followupEnabled }: { an
               <p className="max-w-xs text-sm text-body">{copy.qr}</p>
             </div>
             <p className="mt-12 text-xs text-muted">
-              The chat answers from public write-ups and is labelled as a digital persona. <a href="/" className="underline underline-offset-4 hover:text-text">Portfolio</a> · <a href="/privacy.html" className="underline underline-offset-4 hover:text-text">Privacy</a>
+              The chat answers from public write-ups and is labelled as a digital persona. <a href="/" className="underline underline-offset-4 hover:text-text">Portfolio</a> · <a href="/privacy.html" className="underline underline-offset-4 hover:text-text">Privacy</a> · <a href="/terms" className="underline underline-offset-4 hover:text-text">Terms</a>
             </p>
           </div>
         )}
