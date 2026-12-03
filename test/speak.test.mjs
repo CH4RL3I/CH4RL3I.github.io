@@ -28,7 +28,8 @@ test('signatures verify only for the exact answer', () => {
   assert.ok(!verifyAnswer('y'.repeat(40), answer, sig));
   assert.ok(!verifyAnswer(SECRET, answer, 'short'));
   assert.ok(!verifyAnswer(SECRET, answer, undefined));
-});
+  const lone = 'Emilio \uD83D';
+  assert.ok(!verifyAnswer(SECRET, lone, signAnswer(SECRET, lone)));});
 
 test('config needs key, voice and a long secret', () => {
   const env = { ELEVENLABS_API_KEY: 'k', ELEVENLABS_VOICE_ID: 'abcDEF123456', ASK_SPEAK_SECRET: SECRET };

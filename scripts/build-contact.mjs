@@ -7,7 +7,16 @@ import QRCode from 'qrcode';
 const { contact: c } = JSON.parse(readFileSync(new URL('../content/site.json', import.meta.url), 'utf8'));
 
 // vCard 3.0 is the version iOS, Android and Outlook all import. Escape , ; \\ and newlines in values.
-const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
+const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r\n?|\n/g, '\\n');
+// Email and URLs go in unescaped, so they must be one plain line.
+const plain = (s, re) => {
+  if (!re.test(s)) throw new Error(`not a valid single-line value: ${s}`);
+  return s;
+};
+const URI = /^https:\/\/[^\s]+$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+// RFC 2426 2.6: lines longer than 75 octets are folded with CRLF + one space (ASCII content here).
+const fold = (line) => line.length <= 75 ? line : line.match(/.{1,74}/g).join('\r\n ');
 export function vcard(card) {
   return [
     'BEGIN:VCARD',
@@ -16,18 +25,18 @@ export function vcard(card) {
     `FN:${esc(card.name)}`,
     `TITLE:${esc(card.title)}`,
     `NOTE:${esc(card.role)}`,
-    `EMAIL;TYPE=INTERNET:${card.email}`,
-    `URL:${card.url}`,
-    `X-SOCIALPROFILE;TYPE=linkedin:${card.linkedin}`,
-    `X-SOCIALPROFILE;TYPE=github:${card.github}`,
+    `EMAIL;TYPE=INTERNET:${plain(card.email, EMAIL)}`,
+    `URL:${plain(card.url, URI)}`,
+    `X-SOCIALPROFILE;TYPE=linkedin:${plain(card.linkedin, URI)}`,
+    `X-SOCIALPROFILE;TYPE=github:${plain(card.github, URI)}`,
     `ADR;TYPE=WORK:;;;${esc(card.place.split(',')[0].trim())};;;${esc(card.place.split(',').slice(1).join(',').trim())}`,
     'END:VCARD',
-  ].join('\r\n') + '\r\n';
+  ].map(fold).join('\r\n') + '\r\n';
 }
 
 const text = vcard(c);
 writeFileSync(new URL('../public/emilio-gappa.vcf', import.meta.url), text);
 mkdirSync(new URL('../public/contact/', import.meta.url), { recursive: true });
-const svg = await QRCode.toString(text, { type: 'svg', errorCorrectionLevel: 'M', margin: 2, color: { dark: '#0b111b', light: '#e6ebf2' } });
+const svg = await QRCode.toString(text, { type: 'svg', errorCorrectionLevel: 'M', margin: 4, color: { dark: '#0b111b', light: '#e6ebf2' } });
 writeFileSync(new URL('../public/contact/qr.svg', import.meta.url), svg);
 console.log(`vcf ${text.length} bytes, qr.svg ${svg.length} bytes`);
