@@ -38,7 +38,7 @@ test('the log key lives next to the Ask budget, per environment', () => {
 
 test('a turn is appended with a 90-day expiry in one EVAL', async () => {
   let sent;
-  const log = createTurnLog({ url: 'https://r.example/', token: 't', prefix: 'gappa-me:convo:production' }, async (url, init) => { sent = JSON.parse(init.body); return Response.json({ result: 1 }); });
+  const log = createTurnLog({ url: 'https://r.example/', token: 't', prefix: 'gappa-me:convo:production' }, async (url, init) => { sent = JSON.parse(init.body); return Response.json({ result: [1] }); });
   await log({ conversation: ID, entry: 'signature', name: 'Ana', question: 'What did you build?', answer: 'A platform [1].', status: 200, answerable: true }, 1_000_000_000_000);
   assert.equal(sent[0], 'EVAL');
   assert.equal(sent[2], '3');
@@ -48,8 +48,20 @@ test('a turn is appended with a 90-day expiry in one EVAL', async () => {
   assert.deepEqual(sent.slice(-3), [ID, 'gappa-me:convo:production', '300']);
   // Expiry is set only for the first turn, so a later turn never extends what the first one stored.
   assert.match(sent[1], /if n == 1 then redis\.call\('EXPIRE', KEYS\[1\]/);
-  // Evicted conversations lose their record and summary.
-  assert.match(sent[1], /redis\.call\('DEL', ARGV\[8\] \.\. ':c:' \.\. id, ARGV\[8\] \.\. ':summary:' \.\. id\)/);
+  // Only declared keys inside the script; the index scores a conversation by its start.
+  assert.doesNotMatch(sent[1], /DEL/);
+  assert.match(sent[1], /ZADD', KEYS\[2\], 'NX'/);
+});
+
+test('evicted conversations lose their record and summary', async () => {
+  const calls = [];
+  const log = createTurnLog({ url: 'https://r.example/', token: 't', prefix: 'p' }, async (url, init) => {
+    calls.push([url, JSON.parse(init.body)]);
+    return calls.length === 1 ? Response.json({ result: [3, 'oldconversation0001', 'bad id!'] }) : Response.json([{ result: 2 }]);
+  });
+  await log({ conversation: ID, entry: 'direct', question: 'q', status: 200, answerable: true });
+  assert.equal(calls[1][0], 'https://r.example/pipeline');
+  assert.deepEqual(calls[1][1], [['DEL', 'p:c:oldconversation0001', 'p:summary:oldconversation0001']]);
 });
 
 test('handleAsk attaches the turn only for /ask requests and never to the response body', async () => {

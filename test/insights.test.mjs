@@ -50,7 +50,7 @@ test('single questions need no model call; longer conversations use the cache fi
     seen.push(url);
     if (url.endsWith('/pipeline')) {
       const cmds = JSON.parse(init.body);
-      if (cmds[0][0] === 'GET') return Response.json([{ result: `${digest(convos[1].turns)}|Cached line` }, { result: null }]);
+      if (cmds[0][0] === 'GET') return Response.json([{ result: `${digest(convos[1].turns)}|Cached line` }, { result: 5_000_000 }, { result: null }, { result: 7_000_000 }]);
       written = cmds;
       return Response.json(cmds.map(() => ({ result: 'OK' })));
     }
@@ -63,14 +63,14 @@ test('single questions need no model call; longer conversations use the cache fi
   assert.equal(seen.filter((u) => u.includes('generateContent')).length, 1);
   // Cached under the digest of its questions, expiring with the first turn.
   assert.equal(written[0][2], `${digest(convos[2].turns)}|Asked about X and Y`);
-  assert.deepEqual(written[0].slice(3), ['PXAT', String(convos[2].turns[0].t + 90 * 86_400_000)]);
+  assert.deepEqual(written[0].slice(3), ['PX', '7000000']);
 });
 
 test('a stale cache entry (different questions) is not reused', async () => {
   const convos = [{ id: 'b', turns: [{ q: 'First', t: Date.now() }, { q: 'Changed', t: Date.now() }] }];
   let calls = 0;
   const request = async (url) => {
-    if (url.endsWith('/pipeline')) return Response.json([{ result: `${digest([{ q: 'First' }, { q: 'Second' }])}|Old line` }]);
+    if (url.endsWith('/pipeline')) return Response.json([{ result: `${digest([{ q: 'First' }, { q: 'Second' }])}|Old line` }, { result: 1_000_000 }]);
     calls += 1;
     return Response.json({ candidates: [{ content: { parts: [{ text: 'New line' }] } }] });
   };
@@ -81,9 +81,11 @@ test('a stale cache entry (different questions) is not reused', async () => {
 
 test('a cache error means no model calls at all', async () => {
   const convos = [{ id: 'b', turns: [{ q: 'First' }, { q: 'Second' }] }];
-  const request = async (url) => (url.endsWith('/pipeline') ? Response.json([{ error: 'ERR' }]) : assert.fail('no model call'));
+  let modelCalls = 0;
+  const request = async (url) => { if (url.endsWith('/pipeline')) return Response.json([{ error: 'ERR' }, { result: 1 }]); modelCalls += 1; return Response.json({}); };
   const out = await summaries(convos, { store: { url: 'https://r.example/', token: 't', prefix: 'p' }, apiKey: 'k' }, request);
   assert.equal(out.get('b'), 'First (+1 more)');
+  assert.equal(modelCalls, 0);
 });
 
 test('login and logout take only exact same-origin posts', () => {
@@ -98,7 +100,9 @@ test('login and logout take only exact same-origin posts', () => {
 
 test('a spent generation budget leaves the first-question fallback', async () => {
   const convos = [{ id: 'b', turns: [{ q: 'First' }, { q: 'Second' }] }];
-  const request = async (url) => (url.endsWith('/pipeline') ? Response.json([{ result: null }]) : assert.fail('no model call'));
+  let modelCalls = 0;
+  const request = async (url) => { if (url.endsWith('/pipeline')) return Response.json([{ result: null }, { result: 1_000_000 }]); modelCalls += 1; return Response.json({}); };
   const out = await summaries(convos, { store: { url: 'https://r.example/', token: 't', prefix: 'p' }, apiKey: 'k', reserveGeneration: async () => ({ ok: false }) }, request);
   assert.equal(out.get('b'), 'First (+1 more)');
+  assert.equal(modelCalls, 0);
 });
