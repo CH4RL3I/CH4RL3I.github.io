@@ -507,5 +507,22 @@
     "sources": [
       "/Users/emiliogappa/Projects/design-referenzen/signature-avatar-2026-11-25/DIRECTION.md"
     ]
+  },
+  "askPage": {
+    "title": "Ask Emilio's digital persona",
+    "description": "Ask an AI about Emilio Gappa’s work, projects and studies. It answers from his public write-ups and cites its sources.",
+    "availability": "open to internships from Jan 2027",
+    "askPlaceholder": "Ask me what I do for work",
+    "greeting": "Hi, you're talking to Emilio's digital persona.",
+    "intro": "It's an AI that answers from Emilio's public projects, CV and write-ups, and cites where each answer comes from. Emilio sees the questions later.",
+    "examples": [
+      "What did you build at Gonder?",
+      "Which trading strategies survived?",
+      "What kind of internship are you looking for?"
+    ],
+    "note": "AI answers can be wrong. Sources are linked.",
+    "followup": "Want Emilio to follow up?",
+    "followupNote": "Used only to reply to you.",
+    "qr": "Scan to save my contact on your phone."
   }
 }

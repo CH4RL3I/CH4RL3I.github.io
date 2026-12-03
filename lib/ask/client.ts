@@ -33,7 +33,10 @@ function clean(d: unknown): AskAnswer | null {
   };
 }
 
-export async function askServer(question: string, answersEnabled = true): Promise<AskResult> {
+/** Sent only by the /ask page: lets the server log the turn for Emilio's insights (privacy page). */
+export type AskMeta = { conversation: string; entry: 'signature' | 'qr' | 'direct'; name?: string };
+
+export async function askServer(question: string, answersEnabled = true, meta?: AskMeta): Promise<AskResult> {
   if (!answersEnabled) return { kind: 'search' };
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
@@ -41,7 +44,7 @@ export async function askServer(question: string, answersEnabled = true): Promis
     const r = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify(meta ? { question, ...meta } : { question }),
       signal: ctrl.signal,
     });
     if (r.status === 429) return { kind: 'rate-limited', retryAfter: Number(r.headers.get('Retry-After')) || 60 };

@@ -69,9 +69,25 @@ export type Contact = {
   sources: string[];
 };
 
+/** Copy of gappa.me/ask, the digital-persona page the email signature links to. */
+export type AskPageCopy = {
+  title: string;
+  description: string;
+  availability: string;
+  askPlaceholder: string;
+  greeting: string;
+  intro: string;
+  examples: string[];
+  note: string;
+  followup: string;
+  followupNote: string;
+  qr: string;
+};
+
 export type SiteContent = {
   meta: { title: string; description: string };
   contact: Contact;
+  askPage: AskPageCopy;
   hero: {
     eyebrow: string;
     roles: { article: 'A' | 'An'; word: string }[];
