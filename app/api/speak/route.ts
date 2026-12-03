@@ -14,7 +14,7 @@ const store = askBudgetConfig(process.env);
 const reserveChars = store
   ? createCharBudget({ url: store.url, token: store.token, limit: config?.dailyChars ?? 0, keyPrefix: store.keyPrefix.replace(':ask:', ':speak:') })
   : store === undefined
-    ? async () => ({ ok: true })
+    ? async (_chars: number, _ip?: string) => ({ ok: true })
     : null;
 
 async function run(request: Request): Promise<Response> {

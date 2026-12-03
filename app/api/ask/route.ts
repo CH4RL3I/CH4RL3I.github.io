@@ -54,7 +54,7 @@ async function run(request: Request): Promise<Response> {
   // Turns from the /ask page go to the insights log after the answer is sent; a failed write never
   // delays or breaks the answer. The error line carries no question text.
   const turn = out.turn;
-  if (turn && logTurn) after(() => logTurn(turn).catch(() => console.error('ask: conversation log write failed')));
+  if (turn && logTurn) after(() => logTurn({ ...turn, ip }).catch(() => console.error('ask: conversation log write failed')));
   return new Response(out.body === null ? null : JSON.stringify(out.body), { status: out.status, headers: out.headers });
 }
 

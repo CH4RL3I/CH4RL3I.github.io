@@ -17,14 +17,14 @@ function fake(state) {
     if (url === 'https://api.resend.com/emails') return Response.json({ id: 'm1' });
     const b = JSON.parse(init.body);
     if (b[0] === 'EVAL') return Response.json({ result: state });
-    return Response.json({ result: [JSON.stringify({ q: 'What is Footnote?', e: 'signature', n: 'Ana' })] });
+    return Response.json({ result: [JSON.stringify({ q: 'What is Footnote? see https://evil.example', e: 'signature', n: 'Ana', o: 'answer' })] });
   };
   return { calls, deps: { config, store, fetch, limiter: createRateLimiter({ perMinute: 100, perHour: 100 }) } };
 }
 
 test('email validation is strict and single-line', () => {
   assert.ok(validEmail('ana.lopes+jobs@example.co.uk'));
-  for (const bad of ['', 'ana', 'ana@localhost', 'a b@example.com', 'ana@example.com\nBcc: x@y.z', '<ana@example.com>', 'x'.repeat(250) + '@example.com']) {
+  for (const bad of ['x?cc=evil@example.com', 'a&b@example.com', 'a/b@example.com', '', 'ana', 'ana@localhost', 'a b@example.com', 'ana@example.com\nBcc: x@y.z', '<ana@example.com>', 'x'.repeat(250) + '@example.com']) {
     assert.ok(!validEmail(bad), bad);
   }
 });
@@ -42,9 +42,26 @@ test('a stored address sends one mail to Emilio with the visitor as reply-to', a
   assert.deepEqual(mail.body.to, ['owner@example.com']);
   assert.equal(mail.body.reply_to, 'ana@example.com');
   assert.match(mail.body.text, /What is Footnote\?/);
+  assert.match(mail.body.text, /https\[:\]\/\/evil\.example/);
+  assert.ok(!mail.body.text.includes('https://evil'));
   assert.match(mail.body.subject, /Ana/);
   assert.equal(mail.headers.Authorization, 'Bearer re_key');
   assert.ok(!JSON.stringify(out).includes('re_key'));
+});
+
+test('a mail Resend refuses is reported and the address removed so a retry can send it', async () => {
+  const calls = [];
+  const fetch = async (url, init) => {
+    const b = JSON.parse(init.body);
+    calls.push(b);
+    if (url === 'https://api.resend.com/emails') return new Response('{}', { status: 503 });
+    if (b[0] === 'EVAL') return Response.json({ result: 1 });
+    if (b[0] === 'LRANGE') return Response.json({ result: [JSON.stringify({ q: 'Q', o: 'answer', e: 'direct' })] });
+    return Response.json({ result: 1 });
+  };
+  const out = await handleFollowup(req({ email: 'ana@example.com', conversation: ID }), { config, store, fetch, limiter: () => ({ ok: true }) });
+  assert.equal(out.status, 503);
+  assert.deepEqual(calls.at(-1), ['DEL', `p:email:${ID}`]);
 });
 
 test('repeat, unknown conversation and the daily cap send no mail', async () => {
@@ -54,6 +71,18 @@ test('repeat, unknown conversation and the daily cap send no mail', async () => 
     assert.equal(out.status, status);
     assert.ok(!calls.some((c) => c.url.includes('resend')), String(state));
   }
+});
+
+test('a conversation without a real answer cannot ask for a follow-up', async () => {
+  let evals = 0;
+  const fetch = async (url, init) => {
+    const b = JSON.parse(init.body);
+    if (b[0] === 'EVAL') { evals += 1; return Response.json({ result: 1 }); }
+    return Response.json({ result: [JSON.stringify({ q: 'zzz', o: 'no_match', e: 'direct' })] });
+  };
+  const out = await handleFollowup(req({ email: 'ana@example.com', conversation: ID }), { config, store, fetch, limiter: () => ({ ok: true }) });
+  assert.equal(out.status, 400);
+  assert.equal(evals, 0);
 });
 
 test('bad input, foreign origin and missing config are refused before any store call', async () => {

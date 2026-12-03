@@ -3,7 +3,7 @@
 // gappa.me/ask: a profile with Emilio's digital persona (MIRRA structure in the site's own look, Q-772 = A).
 // Mobile: portrait hero with the ask bar and profile card; the chat opens as a full-screen sheet.
 // Desktop: portrait left, profile and chat right.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { site } from '@/content/site';
 import type { AskAnswer } from '@/lib/ask/contract';
 import { askServer, excerpt, searchSources, splitCitations, MAX_QUESTION, type Chunk } from '@/lib/ask/client';
@@ -46,6 +46,8 @@ function AskBar({ value, onChange, onSubmit, placeholder, disabled, id, autoFocu
           autoComplete="off"
           autoFocus={autoFocus}
           placeholder={placeholder}
+          // The surrounding box shows focus (focus-within border), so the input itself draws no second ring.
+          style={{ outline: 'none' }}
           className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-text outline-none focus-visible:outline-none placeholder:text-muted md:text-sm"
         />
         <button type="submit" disabled={disabled || !value.trim()} aria-label="Ask" className="press grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-text text-bg disabled:opacity-40">
@@ -60,19 +62,34 @@ function Listen({ answer, signature }: { answer: string; signature: string }) {
   const [state, setState] = useState<'idle' | 'loading' | 'playing' | 'error'>('idle');
   const audio = useRef<HTMLAudioElement | null>(null);
   const url = useRef<string | null>(null);
-  useEffect(() => () => { audio.current?.pause(); if (url.current) URL.revokeObjectURL(url.current); }, []);
+  const alive = useRef(true);
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      abort.current?.abort();
+      audio.current?.pause();
+      if (url.current) URL.revokeObjectURL(url.current);
+    };
+  }, []);
 
   async function toggle() {
     if (state === 'playing') { audio.current?.pause(); setState('idle'); return; }
     if (state === 'loading') return;
     if (!url.current) {
       setState('loading');
+      abort.current = new AbortController();
       try {
-        const r = await fetch('/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer, signature }), signal: AbortSignal.timeout(20_000) });
+        const signal = AbortSignal.any([abort.current.signal, AbortSignal.timeout(20_000)]);
+        const r = await fetch('/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer, signature }), signal });
         if (!r.ok || !r.headers.get('content-type')?.startsWith('audio/')) throw new Error('speech failed');
-        url.current = URL.createObjectURL(await r.blob());
-      } catch { setState('error'); return; }
+        const blob = await r.blob();
+        if (!alive.current) return; // unmounted while loading: create nothing
+        url.current = URL.createObjectURL(blob);
+      } catch { if (alive.current) setState('error'); return; }
     }
+    if (!alive.current) return;
     audio.current ??= new Audio(url.current);
     audio.current.onended = () => setState('idle');
     audio.current.currentTime = 0;
@@ -181,9 +198,11 @@ function Followup({ conversation }: { conversation: string }) {
   );
 }
 
-function Chat({ answersEnabled, speechEnabled, entry, pending, onClose }: {
-  answersEnabled: boolean; speechEnabled: boolean; entry: AskEntry; pending: string | null; onClose: () => void;
+function Chat({ answersEnabled, speechEnabled, followupEnabled, entry, pending, onConsumed, onClose }: {
+  answersEnabled: boolean; speechEnabled: boolean; followupEnabled: boolean; entry: AskEntry; pending: string | null; onConsumed: () => void; onClose: () => void;
 }) {
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => { back.current?.focus({ preventScroll: true }); }, []);
   const [persona, setPersona] = useState<Persona | null>(null);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
@@ -196,7 +215,7 @@ function Chat({ answersEnabled, speechEnabled, entry, pending, onClose }: {
   const busy = turns.some((t) => t.kind === 'loading');
 
   useEffect(() => { end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [turns.length, persona]);
-  useEffect(() => { if (pending) setQueued(pending); }, [pending]);
+  useEffect(() => { if (pending) { setQueued(pending); onConsumed(); } }, [pending, onConsumed]);
 
   async function send(raw: string, who: Persona) {
     const text = raw.replace(/\s+/g, ' ').trim();
@@ -228,12 +247,13 @@ function Chat({ answersEnabled, speechEnabled, entry, pending, onClose }: {
     if (queued) { const first = queued; setQueued(null); send(first, p); }
   }
 
-  const answered = turns.some((t) => t.kind !== 'loading');
+  // The follow-up box needs a logged conversation with a real answer (the server checks the same).
+  const answered = turns.some((t) => t.kind === 'answer' && t.data.answerable);
 
   return (
-    <section aria-label="Chat with Emilio's digital persona" className="fixed inset-0 z-50 flex flex-col bg-bg lg:static lg:inset-auto lg:z-auto lg:h-[min(760px,calc(100dvh-6rem))] lg:rounded-2xl lg:border lg:border-stroke">
+    <section aria-label="Chat with Emilio's digital persona" onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }} className="fixed inset-0 z-50 flex flex-col bg-bg lg:static lg:inset-auto lg:z-auto lg:h-[min(760px,calc(100dvh-6rem))] lg:rounded-2xl lg:border lg:border-stroke">
       <header className="flex items-center gap-3 border-b border-stroke px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <button type="button" onClick={onClose} aria-label="Back to profile" className="press grid h-11 w-11 place-items-center rounded-lg text-muted hover:text-text">←</button>
+        <button ref={back} type="button" onClick={onClose} aria-label="Back to profile" className="press grid h-11 w-11 place-items-center rounded-lg text-muted hover:text-text">←</button>
         <img src={PORTRAIT} alt="" className="h-9 w-9 rounded-full border border-stroke-strong object-cover" />
         <div className="min-w-0">
           <p className="display truncate text-[15px] text-text">{c.name}</p>
@@ -289,7 +309,7 @@ function Chat({ answersEnabled, speechEnabled, entry, pending, onClose }: {
           ))}
         </ol>
 
-        {answered && answersEnabled && conversation.current && <div className="mt-6"><Followup conversation={conversation.current} /></div>}
+        {answered && followupEnabled && conversation.current && <div className="mt-6"><Followup conversation={conversation.current} /></div>}
         <div ref={end} />
       </div>
 
@@ -334,7 +354,7 @@ function Links({ onQr, compact }: { onQr: () => void; compact?: boolean }) {
   );
 }
 
-export function AskPage({ answersEnabled, speechEnabled }: { answersEnabled: boolean; speechEnabled: boolean }) {
+export function AskPage({ answersEnabled, speechEnabled, followupEnabled }: { answersEnabled: boolean; speechEnabled: boolean; followupEnabled: boolean }) {
   const [entry, setEntry] = useState<AskEntry>('direct');
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
@@ -356,7 +376,15 @@ export function AskPage({ answersEnabled, speechEnabled }: { answersEnabled: boo
     track('ask_page_open', { entry: e });
   }, []);
 
+  const opener = useRef<HTMLElement | null>(null);
+  const consumed = useCallback(() => setPending(null), []);
+  function close() {
+    setOpen(false);
+    setPending(null);
+    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }));
+  }
   function start(question?: string) {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const text = question?.replace(/\s+/g, ' ').trim();
     if (text) setPending(text);
     setBar('');
@@ -366,22 +394,22 @@ export function AskPage({ answersEnabled, speechEnabled }: { answersEnabled: boo
   return (
     <div className="mx-auto min-h-dvh max-w-6xl lg:grid lg:grid-cols-[minmax(0,440px)_1fr] lg:gap-14 lg:px-12 lg:py-12">
       {/* Portrait: full-bleed hero on phones, a tall card on desktop. */}
-      <div className="relative min-h-[100dvh] lg:sticky lg:top-12 lg:h-[calc(100dvh-6rem)] lg:max-h-[820px] lg:min-h-0">
+      <div inert={open && !desktop} className="relative min-h-[100dvh] lg:sticky lg:top-12 lg:h-[calc(100dvh-6rem)] lg:max-h-[820px] lg:min-h-0">
         {/* Phones: the portrait at its own square shape on top, fading into the page; desktop: a tall card. */}
         <div className="absolute inset-x-0 top-0 h-[max(50dvh,calc(100dvh-300px))] w-full lg:inset-0 lg:h-full">
           <img src={PORTRAIT} alt={`Portrait of ${c.name}`} className="h-full w-full object-cover object-[center_25%] lg:rounded-2xl lg:border lg:border-stroke" />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,17,27,0)_45%,rgba(11,17,27,0.7)_78%,var(--bg)_100%)] lg:rounded-2xl lg:bg-[linear-gradient(180deg,rgba(11,17,27,0)_70%,rgba(11,17,27,0.7)_100%)]" aria-hidden="true" />
         </div>
-        <div className="absolute inset-x-4 top-[max(1rem,env(safe-area-inset-top))] flex justify-between lg:hidden">
-          <a href="/" className="press rounded-full border border-white/25 bg-bg/50 px-3.5 py-2 text-xs text-text backdrop-blur">gappa.me</a>
-          <a href="/emilio-gappa.vcf" download data-track-contact="vcard" className="press rounded-full border border-white/25 bg-bg/50 px-3.5 py-2 text-xs text-text backdrop-blur">Save contact</a>
+        <div className="absolute left-[max(1rem,env(safe-area-inset-left))] right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] flex justify-between lg:hidden">
+          <a href="/" className="press inline-flex min-h-11 items-center rounded-full border border-white/25 bg-bg/50 px-4 text-xs text-text backdrop-blur">gappa.me</a>
+          <a href="/emilio-gappa.vcf" download data-track-contact="vcard" className="press inline-flex min-h-11 items-center rounded-full border border-white/25 bg-bg/50 px-4 text-xs text-text backdrop-blur">Save contact</a>
         </div>
         <p className="absolute bottom-4 left-4 hidden items-center gap-2 text-xs text-text lg:flex">
           <span className="h-[7px] w-[7px] rounded-full bg-[#5bd38a] shadow-[0_0_0_3px_rgba(91,211,138,0.18)]" aria-hidden="true" />{c.place}
         </p>
 
         {/* Phone: everything sits on the lower part of the portrait. */}
-        <div className="absolute inset-x-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] right-[max(1rem,env(safe-area-inset-right))] lg:hidden">
           <p className="mb-2.5 ml-1 flex items-center gap-2 text-xs text-text">
             <span className="h-[7px] w-[7px] rounded-full bg-[#5bd38a] shadow-[0_0_0_3px_rgba(91,211,138,0.18)]" aria-hidden="true" />{c.place.split(',')[0]} · {copy.availability}
           </p>
@@ -404,9 +432,9 @@ export function AskPage({ answersEnabled, speechEnabled }: { answersEnabled: boo
       </div>
 
       {/* Desktop: profile, or the chat once it is open. */}
-      <main className="hidden lg:block lg:pt-6">
+      <main className="lg:pt-6">
         {!open && (
-          <>
+          <div className="hidden lg:block">
             <p className="label">Ask my digital persona</p>
             <h1 className="display mt-3 text-5xl leading-none text-text">{c.name}</h1>
             <p className="mt-3 text-base text-body">{c.role} · {c.title} · {copy.availability}</p>
@@ -428,17 +456,11 @@ export function AskPage({ answersEnabled, speechEnabled }: { answersEnabled: boo
             <p className="mt-12 text-xs text-muted">
               The chat answers from public write-ups and is labelled as a digital persona. <a href="/" className="underline underline-offset-4 hover:text-text">Portfolio</a> · <a href="/privacy.html" className="underline underline-offset-4 hover:text-text">Privacy</a>
             </p>
-          </>
+          </div>
         )}
-        {open && desktop && <Chat answersEnabled={answersEnabled} speechEnabled={speechEnabled} entry={entry} pending={pending} onClose={() => { setOpen(false); setPending(null); }} />}
+        {/* One chat instance: a full-screen sheet on phones (fixed), the right column on desktop. */}
+        {open && <Chat answersEnabled={answersEnabled} speechEnabled={speechEnabled} followupEnabled={followupEnabled} entry={entry} pending={pending} onConsumed={consumed} onClose={close} />}
       </main>
-
-      {/* Phone: the chat as a full-screen sheet. */}
-      {open && !desktop && (
-        <div className="lg:hidden">
-          <Chat answersEnabled={answersEnabled} speechEnabled={speechEnabled} entry={entry} pending={pending} onClose={() => { setOpen(false); setPending(null); }} />
-        </div>
-      )}
       <QrDialog dialog={qr} />
     </div>
   );

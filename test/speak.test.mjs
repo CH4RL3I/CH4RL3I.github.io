@@ -77,9 +77,11 @@ test('the character budget reserves the spoken length against one UTC day', asyn
   let seen;
   const request = async (url, init) => { seen = JSON.parse(init.body); return Response.json({ result: 1 }); };
   const reserve = createCharBudget({ url: 'https://r.example/', token: 't', limit: 6000, keyPrefix: 'gappa-me:speak:production:day' }, request);
-  assert.deepEqual(await reserve(120, Date.UTC(2026, 11, 3, 10)), { ok: true });
+  assert.deepEqual(await reserve(120, '1.2.3.4', Date.UTC(2026, 11, 3, 10)), { ok: true });
+  assert.equal(seen[2], '2');
   assert.equal(seen[3], 'gappa-me:speak:production:day:2026-12-03');
-  assert.deepEqual(seen.slice(4), ['6000', '120']);
+  assert.match(seen[4], /^gappa-me:speak:production:day:2026-12-03:ip:[A-Za-z0-9_-]{22}$/);
+  assert.deepEqual(seen.slice(5), ['6000', '120', '1800']);
   const denied = createCharBudget({ url: 'https://r.example/', token: 't', limit: 1, keyPrefix: 'p' }, async () => Response.json({ result: 0 }));
   assert.equal((await denied(5)).ok, false);
 });

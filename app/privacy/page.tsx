@@ -53,7 +53,8 @@ export default function Privacy() {
         used only to reply to you.
       </p>
       <p className="mt-4">
-        To have a record deleted earlier, write to Emilio with the time of your visit.
+        To limit abuse, the site also keeps daily counters keyed by a one-way hash of your network address; they are deleted within two days
+        and are never stored with the conversation. To have a record deleted earlier, write to Emilio with the time of your visit.
       </p>
 
       <H2>gog-cli (Google sign-in)</H2>

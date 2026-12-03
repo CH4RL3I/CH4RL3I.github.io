@@ -115,7 +115,7 @@ export default async function Insights({ searchParams }: { searchParams: Promise
                 <summary className="cursor-pointer list-none p-4">
                   <p className="text-text">{lines.get(c.id) ?? first.q}</p>
                   <p className="mt-1 text-xs text-muted">
-                    {name ?? 'Anonymous'}{c.email && <> · <a href={`mailto:${c.email}`} className="text-text underline underline-offset-4">{c.email}</a></>} · {ENTRY_LABEL[first.e] ?? first.e} · {c.turns.length} {c.turns.length === 1 ? 'question' : 'questions'} · {when(c.turns[c.turns.length - 1].t)}
+                    {name ?? 'Anonymous'}{c.email && <> · <a href={`mailto:${encodeURIComponent(c.email)}`} className="text-text underline underline-offset-4">{c.email}</a></>} · {ENTRY_LABEL[first.e] ?? first.e} · {c.turns.length} {c.turns.length === 1 ? 'question' : 'questions'} · {when(c.turns[c.turns.length - 1].t)}
                   </p>
                 </summary>
                 <ol className="space-y-4 border-t border-stroke p-4">
