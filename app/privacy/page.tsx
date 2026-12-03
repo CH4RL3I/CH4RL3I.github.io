@@ -20,17 +20,35 @@ export default function Privacy() {
         ← gappa.me
       </a>
       <h1 className="display mt-12 text-5xl leading-none text-text md:text-6xl">Privacy</h1>
-      <p className="label mt-4">Last updated 5 November 2026</p>
+      <p className="label mt-4">Last updated 3 December 2026</p>
 
       <H2>This website</H2>
       <p>
         gappa.me is a personal portfolio. It uses PostHog (EU servers) to count page views, CV download clicks, case study visits, walkthrough starts
-        and completions, contact clicks, built-in terminal commands and Ask outcomes. Ask events contain the outcome category and entry point.
+        and completions, contact clicks, built-in terminal commands and Ask outcomes. Ask events contain the outcome category and entry point
+        (for example the email signature or a QR code), never the question text.
         The site keeps analytics state in memory and respects your browser&apos;s Do Not Track setting.
       </p>
       <p className="mt-4">
         Portfolio search matches your query against a public index in your browser. When generated answers are available, the site&apos;s server
         function sends your question and matching passages from Emilio&apos;s public project write-ups to Google&apos;s Gemini API to write an answer.
+      </p>
+
+      <H2>Ask page (gappa.me/ask)</H2>
+      <p>
+        The chat on gappa.me/ask is an AI that answers as Emilio&apos;s digital persona; it is not Emilio writing. Unlike the Ask box on the home
+        page, it keeps a record so Emilio can read what visitors want to know: each question, the answer the site gave, the time, how you arrived
+        (email signature, QR code or direct link) and, only if you choose &quot;Use my name&quot;, the name you enter. No IP address is stored with
+        it. The record sits in an Upstash Redis database on servers in the United States (US East), only Emilio can read it, and it is deleted
+        automatically after 90 days. Pick &quot;Stay anonymous&quot; to leave your name out.
+      </p>
+      <p className="mt-4">
+        To write a short summary of a longer conversation for Emilio, the questions of that conversation are sent to Google&apos;s Gemini API.
+        When you press &quot;Listen&quot;, the text of that answer is sent to ElevenLabs (United States), which returns it as audio in Emilio&apos;s
+        cloned voice; the site does not store the audio.
+      </p>
+      <p className="mt-4">
+        To have a record deleted earlier, write to Emilio with the time of your visit.
       </p>
 
       <H2>gog-cli (Google sign-in)</H2>

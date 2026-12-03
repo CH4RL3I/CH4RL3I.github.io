@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // The private insights page and its login never belong in a search index or a shared cache.
+      { source: '/insights', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'private, no-store' }] },
       {
         source: '/(.*)',
         headers: [

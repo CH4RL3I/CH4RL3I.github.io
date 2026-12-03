@@ -1,8 +1,10 @@
 // Thin Next.js adapter around lib/ask/core.mjs; all logic and tests live in the core.
+import { after } from 'next/server';
 import index from '@/data/index.json';
 import { askBudgetConfig, createGenerationBudget } from '@/lib/ask/budget.mjs';
 import { createRateLimiter, handleAsk, LIMITS, readBodyCapped } from '@/lib/ask/core.mjs';
 import { signAnswer, speakConfig } from '@/lib/ask/speak.mjs';
+import { createTurnLog, logConfig } from '@/lib/ask/log.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +13,8 @@ export const maxDuration = 15;
 const limiter = createRateLimiter();
 const budget = askBudgetConfig(process.env);
 const reserveGeneration = budget && createGenerationBudget(budget);
+const logStore = logConfig(budget);
+const logTurn = logStore && createTurnLog(logStore);
 const speech = speakConfig(process.env);
 const sign = speech ? (answer: string) => signAnswer(speech.secret, answer) : undefined;
 
@@ -47,6 +51,10 @@ async function run(request: Request): Promise<Response> {
       signAnswer: sign,
     },
   );
+  // Turns from the /ask page go to the insights log after the answer is sent; a failed write never
+  // delays or breaks the answer. The error line carries no question text.
+  const turn = out.turn;
+  if (turn && logTurn) after(() => logTurn(turn).catch(() => console.error('ask: conversation log write failed')));
   return new Response(out.body === null ? null : JSON.stringify(out.body), { status: out.status, headers: out.headers });
 }
 
