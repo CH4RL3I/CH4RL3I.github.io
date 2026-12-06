@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CaseStudyDemo } from '@/components/CaseStudyDemo';
 import { LegalLine } from '@/components/LegalLine';
-import { CASE_STUDIES, getCaseStudy } from '@/content/case-studies';
+import { Reveal } from '@/components/Reveal';
+import { CASE_STUDIES, allCaseStudySlugs, getCaseStudy, isDraftCaseStudy } from '@/content/case-studies';
 
 type Props = { params: Promise<{ slug: string }> };
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return CASE_STUDIES.map((study) => ({ slug: study.slug }));
+  return allCaseStudySlugs().map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -18,6 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${study.title} · Emilio Gappa`,
     description: study.summary,
     alternates: { canonical: `/work/${study.slug}` },
+    ...(isDraftCaseStudy(study.slug) ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: `${study.title} · Emilio Gappa`,
       description: study.summary,
@@ -37,7 +39,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CaseStudyPage({ params }: Props) {
   const study = getCaseStudy((await params).slug);
   if (!study) notFound();
-  const other = CASE_STUDIES.find((entry) => entry.slug !== study.slug);
+  // Next published study in list order, wrapping around; a draft links to the first published one.
+  const position = CASE_STUDIES.findIndex((entry) => entry.slug === study.slug);
+  const other = CASE_STUDIES.length > 1 || position < 0 ? CASE_STUDIES[(position + 1) % CASE_STUDIES.length] : undefined;
+  const mediaTitle = study.media?.title ?? 'Product media';
   const media = study.media?.recording || study.media?.screenshots?.length ? study.media : undefined;
   const sections = [
     ['problem', 'The problem'],
@@ -45,16 +50,16 @@ export default async function CaseStudyPage({ params }: Props) {
     ['decision', 'The decision'],
     ['engineering', 'Engineering example'],
     ['outcomes', 'What changed'],
-    ['demo', 'Try the walkthrough'],
   ];
-  if (media) sections.unshift(['media', 'Product media']);
+  if (study.demo) sections.push(['demo', 'Try the walkthrough']);
+  if (media) sections.unshift(['media', mediaTitle]);
 
   return (
     <main id="content" className="mx-auto max-w-screen-xl px-6 pb-16 pt-6 md:px-12 md:pt-10 lg:px-24 lg:pb-24">
       <a href="#case-content" className="sr-only-focusable fixed left-4 top-4 z-50 rounded-md bg-text px-4 py-2 text-sm font-medium text-bg">Skip to case study</a>
       <a href="/#work" className="press inline-flex min-h-11 items-center gap-2 text-sm text-body hover:text-text">← Back to selected work</a>
       <header className="max-w-3xl pb-12 pt-10 md:pt-16">
-        <p className="label">Case study · {study.projectId === 'gonder-platform' ? 'Gonder Group' : 'Co-Driver'}</p>
+        <p className="label">Case study · {study.context}</p>
         <h1 className="display mt-4 text-3xl leading-tight text-text sm:text-4xl lg:text-5xl">{study.title}</h1>
         <p className="mt-6 max-w-2xl text-base leading-relaxed text-body sm:text-lg">{study.summary}</p>
         <p className="label mt-6 text-accent">{study.status}</p>
@@ -76,7 +81,7 @@ export default async function CaseStudyPage({ params }: Props) {
         <article id="case-content" className="min-w-0 max-w-3xl scroll-mt-10">
           {media && (
             <section id="media" aria-labelledby="media-title" className="mb-12 scroll-mt-10">
-              <h2 id="media-title" className="display text-2xl text-text">Product media</h2>
+              <h2 id="media-title" className="display text-2xl text-text">{mediaTitle}</h2>
               {media.recording && (
                 <figure className="mt-5">
                   <video
@@ -93,7 +98,7 @@ export default async function CaseStudyPage({ params }: Props) {
               {!!media.screenshots?.length && (
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
                   {media.screenshots.map((screenshot) => (
-                    <figure key={screenshot.src}>
+                    <figure key={screenshot.src} className={screenshot.wide ? 'sm:col-span-2' : undefined}>
                       <img
                         src={screenshot.src} width={screenshot.width} height={screenshot.height} alt={screenshot.alt}
                         loading="lazy" decoding="async" className="block h-auto w-full rounded-lg border border-stroke"
@@ -129,8 +134,8 @@ export default async function CaseStudyPage({ params }: Props) {
               ))}
             </ol>
           </section>
-          <section id="engineering" aria-labelledby="engineering-title" className="mt-12 scroll-mt-10">
-            <p className="label text-accent">Engineering example · fictional inputs</p>
+          <section id="engineering" aria-labelledby="engineering-title" className="mt-12 scroll-mt-10"><Reveal>
+            <p className="label text-accent">{study.engineering.label ?? 'Engineering example · fictional inputs'}</p>
             <h2 id="engineering-title" className="display mt-3 text-2xl text-text">{study.engineering.title}</h2>
             <p className="mt-4 text-sm leading-relaxed sm:text-base">{study.engineering.summary}</p>
             <figure className="mt-6">
@@ -153,25 +158,28 @@ export default async function CaseStudyPage({ params }: Props) {
               <figcaption className="mt-3 text-xs leading-relaxed text-muted">{study.engineering.verification}</figcaption>
             </figure>
             <p className="mt-4 text-sm leading-relaxed">{study.engineering.reproduce}</p>
-            <a href="#demo" className="inline-flex min-h-11 items-center text-sm text-text underline decoration-stroke-strong underline-offset-4 hover:text-accent">Try it in the walkthrough →</a>
-          </section>
+            {study.demo && <a href="#demo" className="inline-flex min-h-11 items-center text-sm text-text underline decoration-stroke-strong underline-offset-4 hover:text-accent">Try it in the walkthrough →</a>}
+          </Reveal></section>
           <section id="outcomes" aria-labelledby="outcomes-title" className="mt-12 scroll-mt-10">
             <h2 id="outcomes-title" className="display text-2xl text-text">What changed</h2>
             <dl className="mt-5 divide-y divide-stroke border-y border-stroke">
               {study.outcomes.map((outcome) => <div key={outcome.title} className="py-5"><dt className="font-medium text-text">{outcome.title}</dt><dd className="mt-2 text-sm leading-relaxed">{outcome.detail}</dd></div>)}
             </dl>
           </section>
-          <section id="demo" aria-labelledby="demo-title" className="mt-12 scroll-mt-10">
+          {study.demo && <section id="demo" aria-labelledby="demo-title" className="mt-12 scroll-mt-10">
             <p className="label text-accent">Interactive walkthrough · mock data</p>
             <h2 id="demo-title" className="display mt-3 text-2xl text-text">{study.demo.title}</h2>
             <p className="mb-6 mt-4 text-sm leading-relaxed">{study.demo.description}</p>
             <CaseStudyDemo kind={study.demo.kind} />
             <noscript><p className="mt-4 text-sm text-muted">The interactive walkthrough needs JavaScript. All project details above remain available.</p></noscript>
-          </section>
+          </section>}
           <footer className="mt-10 border-t border-stroke pt-6">
             <p className="text-xs leading-relaxed text-muted">{study.evidenceNote}</p>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-sm">
-              <a href="/#say-hi" className="inline-flex min-h-11 items-center text-text underline decoration-stroke-strong underline-offset-4 hover:text-accent">Discuss this project →</a>
+              <span className="flex flex-wrap gap-x-6">
+                <a href="/#say-hi" className="inline-flex min-h-11 items-center text-text underline decoration-stroke-strong underline-offset-4 hover:text-accent">Discuss this project →</a>
+                {study.links?.map((l) => <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center text-text underline decoration-stroke-strong underline-offset-4 hover:text-accent">{l.label}</a>)}
+              </span>
               {other && <a href={`/work/${other.slug}`} className="inline-flex min-h-11 items-center text-body hover:text-text">Next case study →</a>}
             </div>
             <LegalLine className="mt-6" />
