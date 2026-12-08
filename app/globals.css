@@ -122,6 +122,9 @@ body {
    Hidden only once the Reveal script runs (.reveal-ready), so blocked JS never leaves rows invisible. */
 .reveal { transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); }
 html.reveal-ready .reveal:not([data-shown="true"]) { opacity: 0; transform: translateY(12px); }
+@media print {
+  html.reveal-ready .reveal:not([data-shown="true"]) { opacity: 1; transform: none; }
+}
 
 /* ---------- charts draw in when their row is revealed ---------- */
 .viz-draw {

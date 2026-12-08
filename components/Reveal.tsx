@@ -22,6 +22,11 @@ export function Reveal({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Without IntersectionObserver nothing would ever show the content, so never hide it.
+    if (typeof IntersectionObserver === 'undefined') {
+      setShown(true);
+      return;
+    }
     document.documentElement.classList.add('reveal-ready');
     const io = new IntersectionObserver(
       ([e]) => {

@@ -173,7 +173,7 @@ export default async function CaseStudyPage({ params }: Props) {
             <CaseStudyDemo kind={study.demo.kind} />
             <noscript><p className="mt-4 text-sm text-muted">The interactive walkthrough needs JavaScript. All project details above remain available.</p></noscript>
           </section>}
-          <footer className="mt-10 border-t border-stroke pt-6">
+          <footer id="evidence" className="mt-10 scroll-mt-10 border-t border-stroke pt-6">
             <p className="text-xs leading-relaxed text-muted">{study.evidenceNote}</p>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-sm">
               <span className="flex flex-wrap gap-x-6">
