@@ -122,9 +122,6 @@ body {
    Hidden only once the Reveal script runs (.reveal-ready), so blocked JS never leaves rows invisible. */
 .reveal { transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); }
 html.reveal-ready .reveal:not([data-shown="true"]) { opacity: 0; transform: translateY(12px); }
-@media print {
-  html.reveal-ready .reveal:not([data-shown="true"]) { opacity: 1; transform: none; }
-}
 
 /* ---------- charts draw in when their row is revealed ---------- */
 .viz-draw {
@@ -148,6 +145,15 @@ html.reveal-ready .reveal:not([data-shown="true"]) .viz-fade { opacity: 0; }
   .reveal { transition: opacity 300ms ease; }
   html.reveal-ready .reveal:not([data-shown="true"]) { transform: none; }
   .viz-draw, .viz-grow, .viz-fade { transition: none; }
+  html.reveal-ready .reveal:not([data-shown="true"]) .viz-draw { stroke-dashoffset: 0; }
+  html.reveal-ready .reveal:not([data-shown="true"]) .viz-grow { transform: none; }
+  html.reveal-ready .reveal:not([data-shown="true"]) .viz-fade { opacity: 1; }
+}
+
+/* Print shows every row in its final state, revealed or not. */
+@media print {
+  .reveal, .viz-draw, .viz-grow, .viz-fade { transition: none; }
+  html.reveal-ready .reveal:not([data-shown="true"]) { opacity: 1; transform: none; }
   html.reveal-ready .reveal:not([data-shown="true"]) .viz-draw { stroke-dashoffset: 0; }
   html.reveal-ready .reveal:not([data-shown="true"]) .viz-grow { transform: none; }
   html.reveal-ready .reveal:not([data-shown="true"]) .viz-fade { opacity: 1; }
