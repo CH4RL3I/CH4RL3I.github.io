@@ -206,14 +206,14 @@ export const DRAFT_CASE_STUDIES: readonly CaseStudy[] = [
     ],
     decision: {
       title: 'Split by date, not at random',
-      choice: 'A random train/test split would let the correction learn from markets that resolved after the bets it is scored on. I split at 1 April 2026, the 60th percentile of resolution dates. The mapping is fitted only on markets that resolved before that day, and a test bet counts only if its price snapshot and its resolution both come after it. Markets that straddle the date are dropped.',
+      choice: 'A random train/test split would let the correction learn from markets that resolved after the bets it is scored on. I split at 1 April 2026, the 60th percentile of resolution dates. The mapping is fitted only on markets that resolved before that day, and a test bet counts only if its price snapshot and its resolution fall on or after it. Markets that straddle the date are dropped.',
       tradeoff: 'That leaves one test window of about six months: 1,117 markets at 7 days, 283 of which got a bet. The intervals are wide, and the result depends on the split date. The README says both.',
     },
     workflow: ['List resolved markets', 'Price 30, 7 and 1 days out', 'Fit before 1 April', 'Bet after 1 April'],
     outcomes: [
       { title: 'Prices are close to calibrated', detail: 'At 30 days the calibration slope is 0.999 (SE 0.040), where 1.0 is calibrated. At 7 and 1 days it is 1.09 and 1.11: prices are slightly too moderate. Reliability is 0.0004 to 0.0011 against resolution of 0.07 to 0.11, so almost all of the forecast skill is in telling events apart.' },
       { title: 'No favourite-longshot bias', detail: 'Contracts under 5% resolve Yes about as often as their price says. At 7 days, contracts priced between 10% and 20% came true 18.2% of the time against an average price of 14.0%. If anything, longshots were slightly underpriced.' },
-      { title: 'A positive estimate, not an edge', detail: 'The 7-day rule made +0.047 per contract over 283 out-of-sample bets, with a 95% interval of -0.002 to +0.099. No interval after costs excludes zero. On 2 December 2026 I froze the rule and started logging its picks on live markets before they resolve. Paper trading only; the first verdict comes after 300 resolved picks.' },
+      { title: '+0.047 per contract, and zero is still inside the interval', detail: 'The 7-day rule, betting whenever its expected profit after costs is above zero, made +0.047 per contract over 283 out-of-sample bets, with a 95% interval of -0.002 to +0.099. No interval after costs excludes zero. On 2 December 2026 I froze the rule and started logging its picks on live markets before they resolve. Paper trading only; the first verdict comes after 300 resolved picks.' },
     ],
     engineering: {
       label: 'Engineering example · study data',
@@ -266,7 +266,7 @@ export const DRAFT_CASE_STUDIES: readonly CaseStudy[] = [
       ],
     },
     stack: ['Python', 'Polymarket data', 'Statistics', 'GitHub Actions'],
-    evidenceNote: 'Every figure on this page comes from the study’s README and docs/results.md. No money was placed, and nothing here is investment advice.',
+    evidenceNote: 'Every number on this page comes from the study’s README and docs/results.md, and both charts come from its docs folder. No money was placed, and nothing here is investment advice.',
     links: [
       { label: 'Follow the forward test →', href: '/work/honest-odds' },
       { label: 'Code and data on GitHub ↗', href: 'https://github.com/CH4RL3I/honest-odds' },
