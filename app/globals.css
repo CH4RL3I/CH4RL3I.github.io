@@ -150,6 +150,15 @@ html.reveal-ready .reveal:not([data-shown="true"]) .viz-fade { opacity: 0; }
   html.reveal-ready .reveal:not([data-shown="true"]) .viz-fade { opacity: 1; }
 }
 
+/* Print shows every row in its final state, revealed or not. */
+@media print {
+  .reveal, .viz-draw, .viz-grow, .viz-fade { transition: none; }
+  html.reveal-ready .reveal:not([data-shown="true"]) { opacity: 1; transform: none; }
+  html.reveal-ready .reveal:not([data-shown="true"]) .viz-draw { stroke-dashoffset: 0; }
+  html.reveal-ready .reveal:not([data-shown="true"]) .viz-grow { transform: none; }
+  html.reveal-ready .reveal:not([data-shown="true"]) .viz-fade { opacity: 1; }
+}
+
 /* Chart parts. */
 .viz text { font-family: var(--font-mono); font-size: 8.5px; fill: var(--muted); letter-spacing: 0.02em; }
 .viz .v-strong { fill: var(--text); }

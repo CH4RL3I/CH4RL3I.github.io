@@ -3,6 +3,8 @@ type CaseMediaPath = `/work/${string}`;
 export type CaseStudy = {
   slug: string;
   projectId: string;
+  /** Shown after "Case study ·" in the page header. */
+  context: string;
   title: string;
   summary: string;
   status: string;
@@ -13,6 +15,8 @@ export type CaseStudy = {
   workflow: readonly string[];
   outcomes: readonly { title: string; detail: string }[];
   engineering: {
+    /** Header label; defaults to "Engineering example · fictional inputs". */
+    label?: string;
     title: string;
     summary: string;
     examples: readonly {
@@ -24,6 +28,8 @@ export type CaseStudy = {
     reproduce: string;
   };
   media?: {
+    /** Section heading; defaults to "Product media". */
+    title?: string;
     recording?: {
       src: CaseMediaPath;
       poster?: CaseMediaPath;
@@ -38,11 +44,16 @@ export type CaseStudy = {
       height: number;
       alt: string;
       caption: string;
+      /** Spans both columns from the small breakpoint up. */
+      wide?: boolean;
     }[];
   };
-  demo: { kind: 'gonder' | 'co-driver'; title: string; description: string };
+  /** Optional: a study without an interactive walkthrough skips that section. */
+  demo?: { kind: 'gonder' | 'co-driver'; title: string; description: string };
   stack: readonly string[];
   evidenceNote: string;
+  /** Extra links in the footer, next to "Discuss this project". */
+  links?: readonly { label: string; href: string }[];
 };
 
 /** Publishable project facts. Fictional walkthrough values live in the demo helper. */
@@ -50,6 +61,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
   {
     slug: 'gonder-operations',
     projectId: 'gonder-platform',
+    context: 'Gonder Group',
     title: 'Turning operational rules into working software',
     summary: 'An operations platform and a facility-management portal for Gonder Group, taking quoting, costing and service workflows into two applications on Microsoft Azure.',
     status: 'Two applications in production',
@@ -111,6 +123,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
   {
     slug: 'co-driver',
     projectId: 'co-driver',
+    context: 'Co-Driver',
     title: 'An assistant that waits for your approval',
     summary: 'Co-Driver is a private AI assistant and personal CRM for message triage, meeting briefs and reply drafts. Its central design decision is to keep the authority to act with the person using it.',
     status: 'Native iOS app in internal TestFlight testing',
@@ -169,6 +182,108 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
   },
 ];
 
+/**
+ * Drafts render at /work/<slug> with noindex, but stay out of the sitemap, the home page rows and the Ask index
+ * (all three read CASE_STUDIES). To publish one, move it into CASE_STUDIES and rebuild the index.
+ */
+export const DRAFT_CASE_STUDIES: readonly CaseStudy[] = [
+  {
+    slug: 'honest-odds-study',
+    projectId: 'honest-odds',
+    context: 'honest-odds',
+    title: 'Does a 20-cent contract come true 20% of the time?',
+    summary: 'A calibration study of 2,946 resolved Polymarket markets. I compared available price snapshots 30, 7 and 1 days before resolution with what happened, then tested whether a rule fitted on older markets could have made money on newer ones after costs.',
+    status: 'Study public on GitHub · forward test since 2 December 2026',
+    role: 'Sole author. I set the question and the method, built the data pipeline and the analysis, and wrote up the results. Code, tests and data are public under the MIT licence.',
+    problem: [
+      'A Polymarket contract pays $1 if the event happens. A price of 20 cents is the market saying the chance is about 20%. With enough resolved markets, you can check whether that holds.',
+      'Studies of racetrack betting describe a favourite-longshot bias: cheap longshots are overpriced. I wanted to know whether Polymarket shows it, where its prices are least reliable, and whether a simple correction would have paid out of sample once spread and fees are counted.',
+    ],
+    contribution: [
+      'I listed 313,647 closed markets with at least USD 20,000 in volume from the public Gamma and CLOB APIs. 18,734 of them were clean Yes/No markets open for at least 31 days. Of a seeded random sample of 3,000, 54 had no eligible snapshots, including 52 with no price history.',
+      'The remaining 2,946 markets contributed at least one of 8,559 snapshots. I took the last price at or before each of the 30-, 7- and 1-day cutoffs, skipping missing prices and prices more than two days older than the cutoff. Tests check that no later price leaks in. Calibration is measured with Brier scores, a Murphy decomposition and a logistic regression of the outcome on logit(price), with standard errors clustered by market.',
+      'The whole analysed dataset is committed as a 110 KB file, so every table and figure rebuilds offline with one command.',
+    ],
+    decision: {
+      title: 'Split by date, not at random',
+      choice: 'A random train/test split would let the correction learn from markets that resolved after the bets it is scored on. I split at 1 April 2026, the 60th percentile of resolution dates. The mapping is fitted only on markets that resolved before that day, and a test bet counts only if its price snapshot and its resolution fall on or after it. Markets that straddle the date are dropped.',
+      tradeoff: 'That leaves one test window of about six months: 1,117 markets at 7 days, 283 of which got a bet. The intervals are wide, and the result depends on the split date. The README says both.',
+    },
+    workflow: ['List resolved markets', 'Price 30, 7 and 1 days out', 'Fit before 1 April', 'Bet after 1 April'],
+    outcomes: [
+      { title: 'Prices are close to calibrated', detail: 'At 30 days the calibration slope is 0.999 (SE 0.040), where 1.0 is calibrated. At 7 and 1 days it is 1.09 and 1.11: prices are slightly too moderate. Reliability is 0.0004 to 0.0011 against resolution of 0.07 to 0.11, so almost all of the forecast skill is in telling events apart.' },
+      { title: 'No favourite-longshot bias', detail: 'Contracts under 5% resolve Yes about as often as their price says. At 7 days, contracts priced between 10% and 20% came true 18.2% of the time against an average price of 14.0%. If anything, longshots were slightly underpriced.' },
+      { title: '+0.047 per contract, and zero is still inside the interval', detail: 'The 7-day rule, betting whenever its expected profit after costs is above zero, made +0.047 per contract over 283 out-of-sample bets, with a 95% interval of -0.002 to +0.099. No interval after costs excludes zero. For the forward test I kept the same decision rule and refit the calibration coefficients on all 2,863 historical 7-day snapshots. On 2 December 2026 I froze that fit and started logging its picks on live markets before they resolve. Paper trading only; the first verdict comes after 300 resolved picks.' },
+    ],
+    engineering: {
+      label: 'Engineering example · study data',
+      title: 'Counting costs moves the interval below zero',
+      summary: 'The rule buys whichever side has the higher expected profit. Here it bets only when that expected profit is above 0.02 per contract. Counting costs in the same test window changes which bets qualify and how much they earn, shifting the lower bound.',
+      examples: [
+        {
+          title: 'With costs',
+          fields: [
+            { label: 'Bets', value: '185' },
+            { label: 'Mean per contract', value: '+0.029' },
+            { label: '95% CI', value: '-0.034 to +0.093' },
+            { label: 'Hit rate', value: '63%' },
+          ],
+          result: 'Interval includes zero',
+        },
+        {
+          title: 'Frictionless',
+          fields: [
+            { label: 'Bets', value: '249' },
+            { label: 'Mean per contract', value: '+0.054' },
+            { label: '95% CI', value: '+0.001 to +0.110' },
+            { label: 'Hit rate', value: '59%' },
+          ],
+          result: 'Interval just clears zero',
+        },
+      ],
+      verification: '7-day horizon, 1,117 test markets from 1 April 2026. Costs are a 1 cent half-spread on entry and a 2% fee on winnings. Intervals are cluster bootstraps over markets.',
+      reproduce: 'Run uv sync, then uv run pmcal analyze in the repository. It rebuilds this table and every other one in docs/results.md from data/sample.parquet.',
+    },
+    media: {
+      title: 'Figures from the study',
+      screenshots: [
+        {
+          src: '/work/honest-odds-study/calibration.png',
+          width: 2051,
+          height: 803,
+          alt: 'Three calibration charts for 30, 7 and 1 days before resolution. Each plots the share of markets that resolved Yes against the Yes price in ten bins, with 95% Wilson intervals, and the points follow the diagonal closely.',
+          caption: 'Calibration at 30, 7 and 1 days before resolution. The dashed diagonal is perfect calibration; the insets show that most prices sit below 10 cents.',
+          wide: true,
+        },
+        {
+          src: '/work/honest-odds-study/strategy.png',
+          width: 1032,
+          height: 582,
+          alt: 'Cumulative P&L in US dollars from one-contract bets from April to September 2026 at thresholds 0.02 and 0.05. Both lines end around $5. The 0.02 line falls to about -$4 in late June.',
+          caption: 'Cumulative P&L in US dollars from one-contract bets in the test window, after costs. The 0.02 line reached about -$4 in June 2026.',
+          wide: true,
+        },
+      ],
+    },
+    stack: ['Python', 'Polymarket data', 'Statistics', 'GitHub Actions'],
+    evidenceNote: 'Every number on this page comes from the study’s README and docs/results.md, and both charts come from its docs folder. No money was placed, and nothing here is investment advice.',
+    links: [
+      { label: 'Follow the forward test →', href: '/work/honest-odds' },
+      { label: 'Code and data on GitHub ↗', href: 'https://github.com/CH4RL3I/honest-odds' },
+    ],
+  },
+];
+
+const ALL_CASE_STUDIES = [...CASE_STUDIES, ...DRAFT_CASE_STUDIES];
+
+export function isDraftCaseStudy(slug: string): boolean {
+  return DRAFT_CASE_STUDIES.some((study) => study.slug === slug);
+}
+
 export function getCaseStudy(slug: string): CaseStudy | undefined {
-  return CASE_STUDIES.find((study) => study.slug === slug);
+  return ALL_CASE_STUDIES.find((study) => study.slug === slug);
+}
+
+export function allCaseStudySlugs(): string[] {
+  return ALL_CASE_STUDIES.map((study) => study.slug);
 }

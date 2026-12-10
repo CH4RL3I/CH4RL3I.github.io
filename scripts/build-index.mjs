@@ -200,7 +200,8 @@ for (const study of CASE_STUDIES) {
     ['My contribution', study.contribution.join('\n\n'), 'contribution'],
     ['Design decision', `${study.decision.title}. ${study.decision.choice}\n\n${study.decision.tradeoff}`, 'decision'],
     ['What changed', study.outcomes.map((o) => `${o.title}: ${o.detail}`).join('\n\n'), 'outcomes'],
-    ['Walkthrough scope', study.evidenceNote, 'demo'],
+    // A study without a walkthrough has no #demo section; its evidence note sits in the #evidence footer.
+    study.demo ? ['Walkthrough scope', study.evidenceNote, 'demo'] : ['Evidence note', study.evidenceNote, 'evidence'],
   ];
   for (const [section, text, anchor] of sections) {
     for (const part of pieces(text)) addChunk('gappa.me', `${study.projectId}: ${section}`, part, `${base}${anchor ? `#${anchor}` : ''}`, `case-${study.slug}-${anchor || 'overview'}`);
