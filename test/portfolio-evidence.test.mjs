@@ -1,8 +1,11 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
 import { search } from '../lib/bm25.mjs';
-import { CASE_STUDIES } from '../content/case-studies.ts';
+import { CASE_STUDIES, DRAFT_CASE_STUDIES } from '../content/case-studies.ts';
 import { SITE_ORIGIN, ANALYTICS_HOSTS } from '../public/site-config.js';
 
 const index = JSON.parse(readFileSync(new URL('../data/index.json', import.meta.url), 'utf8'));
@@ -19,14 +22,45 @@ test('Ask retrieves current Footnote results with their development-data qualifi
   }
 });
 
-test('case-study citations expose actual contributions and outcomes without indexing mock financial values', () => {
-  for (const study of CASE_STUDIES) {
-    const chunks = index.chunks.filter((chunk) => chunk.id.startsWith(`gappa.me#case-${study.slug}-`));
-    assert.ok(chunks.some((chunk) => chunk.url === `${SITE_ORIGIN}/work/${study.slug}#contribution`));
-    assert.ok(chunks.some((chunk) => chunk.url === `${SITE_ORIGIN}/work/${study.slug}#outcomes`));
-    assert.ok(chunks.some((chunk) => /fictional|simulates/i.test(chunk.text)));
-    for (const chunk of chunks) assert.doesNotMatch(chunk.text, /€|EUR|Northstar|Maya Chen/);
+function assertStudyCitations(study, { chunks }) {
+  const base = `${SITE_ORIGIN}/work/${study.slug}`;
+  const citations = chunks.filter((chunk) => chunk.id.startsWith(`gappa.me#case-${study.slug}-`));
+  assert.ok(citations.some((chunk) => chunk.url === `${base}#contribution`));
+  assert.ok(citations.some((chunk) => chunk.url === `${base}#outcomes`));
+  if (study.demo) {
+    assert.ok(citations.some((chunk) => chunk.url === `${base}#demo` && /fictional|simulates/i.test(chunk.text)));
+  } else {
+    assert.ok(citations.some((chunk) => chunk.url === `${base}#evidence`));
+    assert.ok(citations.every((chunk) => chunk.url !== `${base}#demo`));
   }
+  for (const chunk of citations) assert.doesNotMatch(chunk.text, /€|EUR|Northstar|Maya Chen/);
+}
+
+test('case-study citations expose actual contributions and outcomes without indexing mock financial values', () => {
+  for (const study of CASE_STUDIES) assertStudyCitations(study, index);
+});
+
+test('the offline index cites evidence when a study without a walkthrough is published', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'portfolio-evidence-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const path of ['content', 'data', 'lib', 'package.json', 'public/site-config.js']) {
+    cpSync(new URL(`../${path}`, import.meta.url), join(dir, path), { recursive: true });
+  }
+  const slug = 'honest-odds-study';
+  const study = [...CASE_STUDIES, ...DRAFT_CASE_STUDIES].find((item) => item.slug === slug);
+  assert.ok(study && !study.demo);
+  const script = readFileSync(new URL('../scripts/build-index.mjs', import.meta.url), 'utf8');
+  const publishedImport = "import { CASE_STUDIES } from '../content/case-studies.ts';";
+  assert.ok(script.includes(publishedImport));
+  const scriptWithDraft = script.replace(publishedImport,
+    "import { CASE_STUDIES as published, DRAFT_CASE_STUDIES } from '../content/case-studies.ts';\n"
+    + `const CASE_STUDIES = [...published, ...DRAFT_CASE_STUDIES.filter((study) => study.slug === ${JSON.stringify(slug)})];`);
+  mkdirSync(join(dir, 'scripts'));
+  writeFileSync(join(dir, 'scripts/build-index.mjs'), scriptWithDraft);
+  execFileSync(process.execPath, ['scripts/build-index.mjs', '--offline'], { cwd: dir });
+  const rebuilt = JSON.parse(readFileSync(join(dir, 'data/index.json'), 'utf8'));
+  assertStudyCitations(study, rebuilt);
+  for (const published of CASE_STUDIES) assertStudyCitations(published, rebuilt);
 });
 
 test('the public CV is downloadable and internship availability is retrievable', () => {

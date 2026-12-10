@@ -192,7 +192,7 @@ export const DRAFT_CASE_STUDIES: readonly CaseStudy[] = [
     projectId: 'honest-odds',
     context: 'honest-odds',
     title: 'Does a 20-cent contract come true 20% of the time?',
-    summary: 'A calibration study of 2,946 resolved Polymarket markets. I compared each market’s price 30, 7 and 1 days before resolution with what happened, then tested whether a rule fitted on older markets could have made money on newer ones after costs.',
+    summary: 'A calibration study of 2,946 resolved Polymarket markets. I compared available price snapshots 30, 7 and 1 days before resolution with what happened, then tested whether a rule fitted on older markets could have made money on newer ones after costs.',
     status: 'Study public on GitHub · forward test since 2 December 2026',
     role: 'Sole author. I set the question and the method, built the data pipeline and the analysis, and wrote up the results. Code, tests and data are public under the MIT licence.',
     problem: [
@@ -200,8 +200,8 @@ export const DRAFT_CASE_STUDIES: readonly CaseStudy[] = [
       'Studies of racetrack betting describe a favourite-longshot bias: cheap longshots are overpriced. I wanted to know whether Polymarket shows it, where its prices are least reliable, and whether a simple correction would have paid out of sample once spread and fees are counted.',
     ],
     contribution: [
-      'I listed 313,647 closed markets with at least USD 20,000 in volume from the public Gamma and CLOB APIs. 18,734 of them were clean Yes/No markets open for at least 31 days. A seeded random sample of 3,000 lost 52 to missing price history, which left 2,946.',
-      'For each market I took the last price at or before 30, 7 and 1 days ahead of resolution. Tests check that no later price leaks in. Calibration is measured with Brier scores, a Murphy decomposition and a logistic regression of the outcome on logit(price), with standard errors clustered by market.',
+      'I listed 313,647 closed markets with at least USD 20,000 in volume from the public Gamma and CLOB APIs. 18,734 of them were clean Yes/No markets open for at least 31 days. Of a seeded random sample of 3,000, 54 had no eligible snapshots, including 52 with no price history.',
+      'The remaining 2,946 markets contributed at least one of 8,559 snapshots. I took the last price at or before each of the 30-, 7- and 1-day cutoffs, skipping missing prices and prices more than two days older than the cutoff. Tests check that no later price leaks in. Calibration is measured with Brier scores, a Murphy decomposition and a logistic regression of the outcome on logit(price), with standard errors clustered by market.',
       'The whole analysed dataset is committed as a 110 KB file, so every table and figure rebuilds offline with one command.',
     ],
     decision: {
@@ -213,12 +213,12 @@ export const DRAFT_CASE_STUDIES: readonly CaseStudy[] = [
     outcomes: [
       { title: 'Prices are close to calibrated', detail: 'At 30 days the calibration slope is 0.999 (SE 0.040), where 1.0 is calibrated. At 7 and 1 days it is 1.09 and 1.11: prices are slightly too moderate. Reliability is 0.0004 to 0.0011 against resolution of 0.07 to 0.11, so almost all of the forecast skill is in telling events apart.' },
       { title: 'No favourite-longshot bias', detail: 'Contracts under 5% resolve Yes about as often as their price says. At 7 days, contracts priced between 10% and 20% came true 18.2% of the time against an average price of 14.0%. If anything, longshots were slightly underpriced.' },
-      { title: '+0.047 per contract, and zero is still inside the interval', detail: 'The 7-day rule, betting whenever its expected profit after costs is above zero, made +0.047 per contract over 283 out-of-sample bets, with a 95% interval of -0.002 to +0.099. No interval after costs excludes zero. On 2 December 2026 I froze the rule and started logging its picks on live markets before they resolve. Paper trading only; the first verdict comes after 300 resolved picks.' },
+      { title: '+0.047 per contract, and zero is still inside the interval', detail: 'The 7-day rule, betting whenever its expected profit after costs is above zero, made +0.047 per contract over 283 out-of-sample bets, with a 95% interval of -0.002 to +0.099. No interval after costs excludes zero. For the forward test I kept the same decision rule and refit the calibration coefficients on all 2,863 historical 7-day snapshots. On 2 December 2026 I froze that fit and started logging its picks on live markets before they resolve. Paper trading only; the first verdict comes after 300 resolved picks.' },
     ],
     engineering: {
       label: 'Engineering example · study data',
       title: 'Counting costs moves the interval below zero',
-      summary: 'The rule buys whichever side has the higher expected profit after costs. Here it bets only when that expected profit is above 0.02 per contract. The same test window, scored with and without costs, gives two different readings of the lower bound.',
+      summary: 'The rule buys whichever side has the higher expected profit. Here it bets only when that expected profit is above 0.02 per contract. Counting costs in the same test window changes which bets qualify and how much they earn, shifting the lower bound.',
       examples: [
         {
           title: 'With costs',
@@ -259,8 +259,8 @@ export const DRAFT_CASE_STUDIES: readonly CaseStudy[] = [
           src: '/work/honest-odds-study/strategy.png',
           width: 1032,
           height: 582,
-          alt: 'Cumulative profit of the recalibration rule from April to September 2026 at thresholds 0.02 and 0.05. Both lines end around +5 contracts; the 0.02 line falls to about -4 in late June.',
-          caption: 'Cumulative profit per one-contract bet in the test window, after costs. The 0.02 line has a drawdown of about 4 contracts in June 2026.',
+          alt: 'Cumulative P&L in US dollars from one-contract bets from April to September 2026 at thresholds 0.02 and 0.05. Both lines end around $5. The 0.02 line falls to about -$4 in late June.',
+          caption: 'Cumulative P&L in US dollars from one-contract bets in the test window, after costs. The 0.02 line reached about -$4 in June 2026.',
           wide: true,
         },
       ],
